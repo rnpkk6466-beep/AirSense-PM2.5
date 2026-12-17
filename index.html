@@ -2,8 +2,12 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b2538" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>AirSense PM2.5 — ระบบตรวจวัดฝุ่นละอองเรียลไทม์</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b2538'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%235ee2ec' stroke-width='4'/%3E%3Cpath d='M20 33c4-4 8-4 12 0s8 4 12 0' fill='none' stroke='%235ee2ec' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -11,34 +15,39 @@
     :root {
       --bg: #f3f7f9;
       --surface: #ffffff;
-      --surface-2: #e8f0f3;
+      --surface-2: #e6eff3;
+      --nav-bg: rgba(255, 255, 255, 0.94);
       --text: #0e1d26;
       --text-muted: #526773;
       --border: #d5e2e8;
       --primary: #006a71;
-      --primary-soft: rgba(0, 106, 113, 0.12);
+      --primary-soft: rgba(0, 106, 113, 0.13);
       --danger: #ef4444;
       --danger-soft: rgba(239, 68, 68, 0.12);
-      --shadow: 0 8px 28px rgba(14, 29, 38, 0.06);
+      --shadow: 0 8px 26px rgba(14, 29, 38, 0.06);
       --radius: 22px;
+      --rail-w: 92px;
+      --bottom-nav-h: 72px;
     }
 
     body.dark {
       --bg: #09131b;
       --surface: #101e29;
       --surface-2: #192c3a;
+      --nav-bg: rgba(16, 30, 41, 0.95);
       --text: #e6f0f5;
       --text-muted: #9eb4c2;
       --border: #273e4d;
       --primary: #5ee2ec;
-      --primary-soft: rgba(94, 226, 236, 0.14);
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --primary-soft: rgba(94, 226, 236, 0.15);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
@@ -54,57 +63,219 @@
       font-family: 'JetBrains Mono', monospace;
     }
 
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 20px 16px 48px;
-    }
-
-    /* Top Header */
-    .topbar {
+    /* App Shell Layout: Side Rail on Tablet/Desktop (>= 768px), Bottom Nav on Mobile (< 768px) */
+    .app-shell {
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
+      min-height: 100vh;
     }
 
-    .brand {
+    .nav-rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--rail-w);
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      border-right: 1px solid var(--border);
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 12px;
+      padding: 18px 8px;
+      gap: 10px;
+      z-index: 40;
     }
 
-    .brand-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
+    .rail-brand {
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
       background: #0b2538;
+      color: #5ee2ec;
       display: grid;
       place-items: center;
-      color: #5ee2ec;
       font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 14px;
       box-shadow: 0 6px 16px rgba(11, 37, 56, 0.25);
     }
 
-    .brand h1 {
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+    .nav-btn {
+      position: relative;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 6px;
+      width: 100%;
+      border-radius: 16px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      transition: color 0.18s ease, background 0.18s ease, transform 0.1s ease;
+    }
+
+    .nav-btn:active {
+      transform: scale(0.96);
+    }
+
+    .nav-icon-pill {
+      position: relative;
+      width: 54px;
+      height: 32px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      transition: background 0.2s ease;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-btn.active .nav-icon-pill {
+      background: var(--primary-soft);
+    }
+
+    .nav-badge-dot {
+      display: none;
+      position: absolute;
+      top: 4px;
+      right: 11px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      border: 2px solid var(--surface);
+    }
+
+    .nav-badge-dot.visible {
+      display: block;
+    }
+
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      z-index: 40;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: center;
+      padding-inline: 8px;
+    }
+
+    .main-area {
+      flex: 1;
+      margin-left: var(--rail-w);
+      padding: 18px 20px 44px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .content-col {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (max-width: 767px) {
+      .nav-rail {
+        display: none;
+      }
+      .bottom-nav {
+        display: grid;
+      }
+      .main-area {
+        margin-left: 0;
+        padding: 14px 14px calc(var(--bottom-nav-h) + 26px + env(safe-area-inset-bottom));
+      }
+    }
+
+    /* Views */
+    .tab-view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeUp 0.2s ease;
+    }
+
+    .tab-view.active {
+      display: flex;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Header Bar */
+    .topbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .station-pill-btn {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s ease;
+    }
+
+    .station-pill-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .station-pill-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .station-pill-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .live-pill {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 7px;
-      font-size: 0.78rem;
+      gap: 6px;
+      font-size: 0.75rem;
       color: var(--text-muted);
     }
 
     .live-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: #10b981;
       box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
@@ -117,52 +288,86 @@
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
 
-    .topbar-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
+    .icon-circle-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: var(--shadow);
+      transition: transform 0.12s ease, border-color 0.15s ease;
     }
 
-    button, .btn {
+    .icon-circle-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .icon-circle-btn:active {
+      transform: scale(0.95);
+    }
+
+    button.action-btn {
       font-family: inherit;
       cursor: pointer;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      padding: 9px 14px;
-      border-radius: 12px;
+      padding: 10px 14px;
+      border-radius: 14px;
       font-size: 0.88rem;
       font-weight: 500;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
     }
 
-    button:hover {
+    button.action-btn:hover {
       border-color: var(--primary);
     }
 
-    button:active {
-      transform: scale(0.98);
-    }
-
-    .btn-primary {
+    button.action-btn.primary {
       background: var(--primary);
       color: #ffffff;
       border-color: transparent;
     }
 
-    body.dark .btn-primary {
+    body.dark button.action-btn.primary {
       color: #00373b;
       font-weight: 600;
     }
 
-    .btn-danger {
-      background: var(--danger);
-      color: #ffffff;
-      border-color: transparent;
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .card-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
     }
 
     /* Urgent Breach Banner */
@@ -170,12 +375,11 @@
       display: none;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 14px 18px;
-      border-radius: 18px;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 20px;
       background: var(--danger-soft);
       border: 1.5px solid var(--danger);
-      margin-bottom: 18px;
     }
 
     .alert-banner.visible {
@@ -189,60 +393,14 @@
     }
 
     .alert-badge-icon {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       background: var(--danger);
       color: #fff;
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      font-size: 1.15rem;
-    }
-
-    /* Main Grid */
-    .grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 18px;
-    }
-
-    @media (max-width: 880px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .stack {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: var(--shadow);
-    }
-
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .card-title {
-      font-size: 1.02rem;
-      font-weight: 600;
-    }
-
-    .card-sub {
-      font-size: 0.84rem;
-      color: var(--text-muted);
     }
 
     /* Gauge */
@@ -250,7 +408,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 8px 0 6px;
+      padding-top: 4px;
     }
 
     .gauge-box {
@@ -289,7 +447,7 @@
       gap: 7px;
       padding: 6px 13px;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
     }
 
@@ -301,18 +459,17 @@
 
     .comparison-bar {
       width: 100%;
-      margin-top: 12px;
+      margin-top: 10px;
       background: var(--surface-2);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 12px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
     }
 
-    /* Metrics Strip */
+    /* Metrics Grid */
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -320,9 +477,10 @@
     }
 
     .metric-tile {
-      background: var(--surface-2);
-      border-radius: 16px;
-      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
     }
 
     .metric-label {
@@ -331,20 +489,20 @@
     }
 
     .metric-val {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 700;
-      margin-top: 2px;
+      margin-top: 3px;
+    }
+
+    .metric-unit {
+      font-size: 0.72rem;
+      color: var(--primary);
     }
 
     /* Chart */
-    .chart-wrap {
-      position: relative;
-      width: 100%;
-    }
-
     canvas#trendChart {
       width: 100%;
-      height: 185px;
+      height: 175px;
       display: block;
       cursor: crosshair;
     }
@@ -352,42 +510,43 @@
     .chart-tooltip {
       margin-top: 8px;
       padding: 8px 12px;
-      border-radius: 10px;
+      border-radius: 12px;
       background: var(--surface-2);
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
-    /* Controls */
-    .slider-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-    }
-
+    /* Sliders & Chips */
     input[type="range"] {
       width: 100%;
       accent-color: var(--danger);
       cursor: pointer;
       height: 6px;
+      margin: 8px 0;
     }
 
     .chip-row {
       display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-      margin-top: 10px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 8px;
+      padding-bottom: 2px;
+      scrollbar-width: none;
     }
+    .chip-row::-webkit-scrollbar { display: none; }
 
     .chip {
-      padding: 6px 11px;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 6px 12px;
       border-radius: 999px;
       font-size: 0.8rem;
       background: var(--surface-2);
+      color: var(--text);
       border: 1px solid transparent;
+      white-space: nowrap;
     }
 
     .chip.active {
@@ -397,26 +556,24 @@
       font-weight: 600;
     }
 
+    /* Toggles */
     .toggle-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 0;
+      padding: 12px 0;
       border-top: 1px solid var(--border);
+      gap: 12px;
     }
 
     .switch {
       position: relative;
-      width: 46px;
-      height: 26px;
-      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
     }
 
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
+    .switch input { opacity: 0; width: 0; height: 0; }
 
     .slider-toggle {
       position: absolute;
@@ -430,8 +587,8 @@
     .slider-toggle::before {
       content: "";
       position: absolute;
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       left: 3px;
       top: 3px;
       border-radius: 50%;
@@ -439,29 +596,34 @@
       transition: 0.2s;
     }
 
-    .switch input:checked + .slider-toggle {
-      background: var(--primary);
-    }
-
-    .switch input:checked + .slider-toggle::before {
-      transform: translateX(20px);
-    }
+    .switch input:checked + .slider-toggle { background: var(--primary); }
+    .switch input:checked + .slider-toggle::before { transform: translateX(20px); }
 
     /* Search & Stations */
+    .gps-card {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
     .search-box {
       display: flex;
       gap: 8px;
-      margin-bottom: 12px;
     }
 
     .search-box input {
       flex: 1;
       font-family: inherit;
-      font-size: 0.9rem;
-      padding: 10px 13px;
-      border-radius: 12px;
+      font-size: 0.92rem;
+      padding: 11px 14px;
+      border-radius: 16px;
       border: 1px solid var(--border);
-      background: var(--surface-2);
+      background: var(--surface);
       color: var(--text);
       outline: none;
     }
@@ -473,39 +635,33 @@
     .station-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-height: 330px;
-      overflow-y: auto;
-      padding-right: 4px;
+      gap: 10px;
     }
 
     .station-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 11px 13px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
+      padding: 14px 16px;
+      border-radius: 18px;
+      border: 1.5px solid var(--border);
       background: var(--surface);
       cursor: pointer;
       transition: border-color 0.15s ease, background 0.15s ease;
     }
 
-    .station-item:hover {
-      border-color: var(--primary);
-    }
-
+    .station-item:hover { border-color: var(--primary); }
     .station-item.selected {
       border-color: var(--primary);
       background: var(--primary-soft);
     }
 
     .pm-badge {
-      padding: 4px 10px;
-      border-radius: 10px;
+      padding: 6px 12px;
+      border-radius: 12px;
       font-weight: 700;
-      font-size: 0.88rem;
-      min-width: 68px;
+      font-size: 0.92rem;
+      min-width: 70px;
       text-align: center;
     }
 
@@ -513,39 +669,62 @@
     .log-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-height: 260px;
-      overflow-y: auto;
+      gap: 10px;
     }
 
     .log-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--surface-2);
-      font-size: 0.84rem;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
     }
 
-    .log-exceeded {
+    .log-item.log-exceeded {
       border-left: 4px solid var(--danger);
+    }
+
+    .advice-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 8px 0;
+    }
+
+    .advice-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
 
     .toast {
       position: fixed;
-      bottom: 20px;
+      bottom: calc(var(--bottom-nav-h) + 18px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%) translateY(80px);
       background: #0e1d26;
       color: #fff;
       padding: 10px 18px;
       border-radius: 999px;
-      font-size: 0.86rem;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      font-size: 0.85rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.28);
       opacity: 0;
       transition: transform 0.25s ease, opacity 0.25s ease;
-      z-index: 50;
+      z-index: 60;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    @media (min-width: 768px) {
+      .toast {
+        bottom: 24px;
+      }
     }
 
     .toast.show {
@@ -555,244 +734,370 @@
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Header -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-icon">PM</div>
-        <div>
-          <h1>AirSense PM2.5</h1>
-          <div class="live-pill">
-            <span class="live-dot"></span>
-            <span id="stationHeaderLabel">กรุงเทพมหานคร (ปทุมวัน)</span>
-            <span>•</span>
-            <span id="countdownLabel">อัปเดตใน 30 วิ</span>
-          </div>
-        </div>
+  <div class="app-shell">
+    <!-- Tablet / Desktop Navigation Rail -->
+    <aside class="nav-rail" aria-label="เมนูหลัก">
+      <div class="rail-brand">PM</div>
+      <button class="nav-btn active" data-tab="dashboard" type="button">
+        <span class="nav-icon-pill">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+        </span>
+        <span>ตรวจวัด</span>
+      </button>
+      <button class="nav-btn" data-tab="stations" type="button">
+        <span class="nav-icon-pill">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </span>
+        <span>สถานี</span>
+      </button>
+      <button class="nav-btn" data-tab="alerts" type="button">
+        <span class="nav-icon-pill">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="nav-badge-dot js-alert-badge"></span>
+        </span>
+        <span>แจ้งเตือน</span>
+      </button>
+
+      <div style="margin-top: auto;">
+        <button id="btnThemeRail" class="icon-circle-btn" type="button" title="สลับโหมดสว่าง/มืด" style="width: 42px; height: 42px;">🌓</button>
       </div>
+    </aside>
 
-      <div class="topbar-actions">
-        <button id="btnGps" type="button">📍 ตำแหน่งฉัน</button>
-        <button id="btnNotifyPerm" type="button">🔔 เปิดแจ้งเตือนเบราว์เซอร์</button>
-        <button id="btnRefresh" type="button" class="btn-primary">↻ รีเฟรชทันที</button>
-        <button id="btnTheme" type="button" title="สลับโหมดสว่าง/มืด">🌓</button>
-      </div>
-    </header>
+    <!-- Main Content -->
+    <main class="main-area">
+      <div class="content-col">
 
-    <!-- Threshold Breach Banner -->
-    <div id="alertBanner" class="alert-banner" role="alert">
-      <div class="alert-banner-left">
-        <div class="alert-badge-icon">⚠</div>
-        <div>
-          <strong style="color: var(--danger); font-size: 1rem;">แจ้งเตือน: ค่าฝุ่น PM2.5 เกินกำหนด!</strong>
-          <div id="alertBannerText" class="card-sub" style="color: var(--text);"></div>
-        </div>
-      </div>
-      <button id="btnTestSound" type="button" class="btn-danger">ทดสอบเสียงเตือน</button>
-    </div>
-
-    <main class="grid">
-      <!-- Left Column: Live Gauge, Trend Chart, Health Advice -->
-      <div class="stack">
-        <!-- Hero Gauge Card -->
-        <section class="card">
-          <div class="card-header">
-            <span id="levelBadge" class="status-chip">
-              <span id="levelDot" class="status-dot"></span>
-              <span id="levelTitle">กำลังโหลดข้อมูล...</span>
-            </span>
-            <span id="lastUpdatedLabel" class="card-sub">--:--:--</span>
-          </div>
-
-          <div class="gauge-wrap">
-            <div class="gauge-box">
-              <svg viewBox="0 0 240 205" width="240" height="205">
-                <path id="gaugeTrack" fill="none" stroke="var(--surface-2)" stroke-width="18" stroke-linecap="round" />
-                <path id="gaugeValueArc" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round" />
-                <circle id="gaugeThresholdPin" r="6" fill="#ef4444" stroke="var(--surface)" stroke-width="2.5" />
-              </svg>
-              <div class="gauge-center">
-                <span class="card-sub" style="letter-spacing: 1px;">PM 2.5</span>
-                <span id="pm25Value" class="gauge-value mono">--</span>
-                <span id="pm25Unit" class="gauge-unit">µg/m³</span>
-              </div>
-            </div>
-
-            <div class="comparison-bar">
-              <div>
-                <div style="font-weight: 600; font-size: 0.88rem;">
-                  เกณฑ์แจ้งเตือน: <span id="thresholdReadout" class="mono">37.5</span> µg/m³
+        <!-- VIEW 1: ตรวจวัด (DASHBOARD) -->
+        <section id="view-dashboard" class="tab-view active">
+          <header class="topbar">
+            <button id="btnOpenStations" class="station-pill-btn" type="button">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <div class="station-pill-text">
+                <div id="stationHeaderLabel" class="station-pill-title">กรุงเทพมหานคร (ปทุมวัน)</div>
+                <div class="live-pill">
+                  <span class="live-dot"></span>
+                  <span id="countdownLabel">เรียลไทม์ • อัปเดตใน 30 วิ</span>
                 </div>
-                <div id="thresholdDiffText" class="card-sub">กำลังคำนวณ...</div>
               </div>
-              <div style="text-align: right;">
-                <div class="card-sub">US AQI</div>
-                <div id="usAqiReadout" class="mono" style="font-size: 1.25rem; font-weight: 700;">--</div>
-              </div>
-            </div>
-          </div>
-        </section>
+            </button>
+            <button id="btnThemeMobile" class="icon-circle-btn" type="button" title="สลับโหมดสว่าง/มืด">🌓</button>
+            <button id="btnRefresh" class="icon-circle-btn" type="button" title="รีเฟรชค่าฝุ่นตอนนี้">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+          </header>
 
-        <!-- 24-Hour Trend Chart -->
-        <section class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">แนวโน้ม PM2.5 ตลอด 24 ชั่วโมง</div>
-              <div class="card-sub">เลื่อนเมาส์หรือแตะบนกราฟเพื่อดูค่ารายชั่วโมง (เส้นประแดง = เกณฑ์แจ้งเตือน)</div>
+          <!-- Urgent Alert Banner -->
+          <div id="alertBanner" class="alert-banner" role="alert">
+            <div class="alert-banner-left">
+              <div class="alert-badge-icon">⚠</div>
+              <div>
+                <strong style="color: var(--danger); font-size: 0.96rem;">ค่าฝุ่น PM2.5 เกินกำหนด!</strong>
+                <div id="alertBannerText" class="card-sub" style="color: var(--text);"></div>
+              </div>
             </div>
           </div>
-          <div class="chart-wrap">
-            <canvas id="trendChart" width="600" height="185"></canvas>
-            <div id="chartTooltip" class="chart-tooltip">
+
+          <!-- Hero Gauge Card -->
+          <div class="card">
+            <div class="card-header">
+              <span id="levelBadge" class="status-chip">
+                <span id="levelDot" class="status-dot"></span>
+                <span id="levelTitle">กำลังโหลดข้อมูล...</span>
+              </span>
+              <span id="lastUpdatedLabel" class="card-sub">--:--:--</span>
+            </div>
+
+            <div class="gauge-wrap">
+              <div class="gauge-box">
+                <svg viewBox="0 0 240 205" width="240" height="205">
+                  <path id="gaugeTrack" fill="none" stroke="var(--surface-2)" stroke-width="18" stroke-linecap="round" />
+                  <path id="gaugeValueArc" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round" />
+                  <circle id="gaugeThresholdPin" r="6" fill="#ef4444" stroke="var(--surface)" stroke-width="2.5" />
+                </svg>
+                <div class="gauge-center">
+                  <span class="card-sub" style="letter-spacing: 1px;">PM 2.5</span>
+                  <span id="pm25Value" class="gauge-value mono">--</span>
+                  <span id="pm25Unit" class="gauge-unit">µg/m³</span>
+                </div>
+              </div>
+
+              <div class="comparison-bar">
+                <div>
+                  <div style="font-weight: 600; font-size: 0.86rem;">
+                    เกณฑ์แจ้งเตือน: <span id="thresholdReadout" class="mono">37.5</span> µg/m³
+                  </div>
+                  <div id="thresholdDiffText" class="card-sub">กำลังคำนวณ...</div>
+                </div>
+                <div style="text-align: right;">
+                  <div class="card-sub">US AQI</div>
+                  <div id="usAqiReadout" class="mono" style="font-size: 1.2rem; font-weight: 700;">--</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Threshold Adjuster Card -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom: 4px;">
+              <div>
+                <div class="card-title">เกณฑ์แจ้งเตือนด่วน</div>
+                <div id="quickAlertStatus" class="card-sub">แจ้งเตือนอัตโนมัติเปิดอยู่</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span id="sliderBadgeDash" class="mono" style="color: var(--danger); font-weight: 700;">37.5 µg/m³</span>
+                <button id="btnGoAlerts" type="button" class="chip" style="padding: 5px 10px;">ตั้งค่า</button>
+              </div>
+            </div>
+            <input id="thresholdSliderDash" type="range" min="10" max="150" step="0.5" value="37.5" />
+            <div class="chip-row js-preset-row">
+              <button type="button" class="chip" data-val="15">WHO 15</button>
+              <button type="button" class="chip" data-val="25">ดี 25</button>
+              <button type="button" class="chip active" data-val="37.5">เตือน 37.5</button>
+              <button type="button" class="chip" data-val="75">อันตราย 75</button>
+            </div>
+          </div>
+
+          <!-- 24-Hour Trend Chart -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">แนวโน้ม PM2.5 ตลอด 24 ชั่วโมง</div>
+                <div class="card-sub">แตะหรือเลื่อนบนกราฟเพื่อดูค่ารายชั่วโมง (เส้นประแดง = เกณฑ์เตือน)</div>
+              </div>
+            </div>
+            <canvas id="trendChart" width="600" height="175"></canvas>
+            <div class="chart-tooltip">
               <span id="chartInspectTime">ภาพรวมรายชั่วโมง</span>
               <span id="chartInspectValue" class="mono">แตะกราฟเพื่อดูค่า</span>
             </div>
           </div>
+
+          <!-- Pollutant Breakdown -->
+          <div>
+            <div class="card-title" style="margin: 0 4px 10px;">ค่ามลพิษอากาศอื่น ๆ</div>
+            <div class="metrics-grid">
+              <div class="metric-tile">
+                <div class="metric-label">PM 10</div>
+                <div id="metricPm10" class="metric-val mono">--</div>
+                <div class="metric-unit">µg/m³</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-label">US AQI</div>
+                <div id="metricUsAqi" class="metric-val mono">--</div>
+                <div class="metric-unit">Index</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-label">EU AQI</div>
+                <div id="metricEuAqi" class="metric-val mono">--</div>
+                <div class="metric-unit">Index</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-label">O₃ (โอโซน)</div>
+                <div id="metricOzone" class="metric-val mono">--</div>
+                <div class="metric-unit">µg/m³</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-label">NO₂</div>
+                <div id="metricNo2" class="metric-val mono">--</div>
+                <div class="metric-unit">µg/m³</div>
+              </div>
+              <div class="metric-tile">
+                <div class="metric-label">CO</div>
+                <div id="metricCo" class="metric-val mono">--</div>
+                <div class="metric-unit">µg/m³</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Health Guidance -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom: 8px;">คำแนะนำด้านสุขภาพและการป้องกัน</div>
+            <div class="advice-row">
+              <div class="advice-icon" style="background: var(--primary-soft); color: var(--primary);">😷</div>
+              <div>
+                <div style="font-weight: 600; font-size: 0.88rem;">หน้ากากอนามัย</div>
+                <div id="maskAdviceText" class="card-sub" style="color: var(--text);">--</div>
+              </div>
+            </div>
+            <div class="advice-row">
+              <div class="advice-icon" style="background: var(--primary-soft); color: var(--primary);">🏃</div>
+              <div>
+                <div style="font-weight: 600; font-size: 0.88rem;">กิจกรรมกลางแจ้ง</div>
+                <div id="outdoorAdviceText" class="card-sub" style="color: var(--text);">--</div>
+              </div>
+            </div>
+            <div class="advice-row">
+              <div class="advice-icon" style="background: var(--primary-soft); color: var(--primary);">💨</div>
+              <div>
+                <div style="font-weight: 600; font-size: 0.88rem;">คำแนะนำทั่วไป</div>
+                <div id="healthAdviceText" class="card-sub" style="color: var(--text);">--</div>
+              </div>
+            </div>
+          </div>
         </section>
 
-        <!-- Pollutants & Health Advice -->
-        <section class="card">
-          <div class="card-header">
-            <div class="card-title">ค่ามลพิษอื่น ๆ และคำแนะนำด้านสุขภาพ</div>
+        <!-- VIEW 2: สถานี (STATIONS) -->
+        <section id="view-stations" class="tab-view">
+          <div>
+            <h2 style="font-size: 1.35rem; font-weight: 700;">เลือกพื้นที่และสถานีตรวจวัด</h2>
+            <p class="card-sub">ค้นหาเมืองทั่วโลก ใช้ตำแหน่ง GPS หรือเลือกสถานีหลักในประเทศไทย</p>
           </div>
-          <div class="metrics-grid" style="margin-bottom: 14px;">
-            <div class="metric-tile">
-              <div class="metric-label">PM 10</div>
-              <div id="metricPm10" class="metric-val mono">--</div>
-            </div>
-            <div class="metric-tile">
-              <div class="metric-label">O₃ (โอโซน)</div>
-              <div id="metricOzone" class="metric-val mono">--</div>
-            </div>
-            <div class="metric-tile">
-              <div class="metric-label">NO₂</div>
-              <div id="metricNo2" class="metric-val mono">--</div>
-            </div>
-          </div>
-          <div style="background: var(--surface-2); border-radius: 14px; padding: 13px 15px;">
-            <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 4px;">คำแนะนำการป้องกัน</div>
-            <p id="healthAdviceText" class="card-sub" style="color: var(--text);">กำลังโหลดคำแนะนำ...</p>
-          </div>
-        </section>
-      </div>
 
-      <!-- Right Column: Threshold Settings, Stations, Logs -->
-      <div class="stack">
-        <!-- Threshold Settings Card -->
-        <section class="card">
-          <div class="card-header">
+          <div class="gps-card">
             <div>
-              <div class="card-title">ตั้งค่าเกณฑ์แจ้งเตือน PM2.5</div>
-              <div class="card-sub">แจ้งเตือนทันทีเมื่อค่าฝุ่นสูงกว่าหรือเท่ากับเกณฑ์</div>
+              <div style="font-weight: 600; font-size: 0.95rem;">ตรวจวัดจากตำแหน่งปัจจุบัน</div>
+              <div class="card-sub">ดึงค่าฝุ่น PM2.5 ตามพิกัด GPS ของคุณ</div>
             </div>
-            <span id="sliderBadge" class="mono" style="color: var(--danger); font-weight: 700; font-size: 1.05rem;">37.5 µg/m³</span>
-          </div>
-
-          <input id="thresholdSlider" type="range" min="10" max="150" step="0.5" value="37.5" />
-
-          <div class="chip-row" id="presetChips">
-            <button type="button" class="chip" data-val="15">WHO 15</button>
-            <button type="button" class="chip" data-val="25">ไทยดี 25</button>
-            <button type="button" class="chip active" data-val="37.5">เริ่มเตือน 37.5</button>
-            <button type="button" class="chip" data-val="75">อันตราย 75</button>
-          </div>
-
-          <div class="toggle-row" style="margin-top: 14px;">
-            <div>
-              <div style="font-weight: 500; font-size: 0.92rem;">เปิดแจ้งเตือนอัตโนมัติ</div>
-              <div class="card-sub">แจ้งเตือนบนเบราว์เซอร์เมื่อค่าฝุ่นเกินกำหนด</div>
-            </div>
-            <label class="switch">
-              <input id="toggleAlerts" type="checkbox" checked />
-              <span class="slider-toggle"></span>
-            </label>
-          </div>
-
-          <div class="toggle-row">
-            <div>
-              <div style="font-weight: 500; font-size: 0.92rem;">เปิดเสียงสัญญาณเตือน</div>
-              <div class="card-sub">ส่งเสียงเตือนเมื่อค่าฝุ่นเกินเกณฑ์</div>
-            </div>
-            <label class="switch">
-              <input id="toggleSound" type="checkbox" checked />
-              <span class="slider-toggle"></span>
-            </label>
-          </div>
-
-          <div class="toggle-row">
-            <div>
-              <div style="font-weight: 500; font-size: 0.92rem;">ความถี่อัปเดตเรียลไทม์</div>
-            </div>
-            <div class="chip-row" id="intervalChips" style="margin-top: 0;">
-              <button type="button" class="chip" data-sec="15">15วิ</button>
-              <button type="button" class="chip active" data-sec="30">30วิ</button>
-              <button type="button" class="chip" data-sec="60">1น.</button>
-            </div>
-          </div>
-
-          <button id="btnTestNotify" type="button" style="width: 100%; justify-content: center; margin-top: 10px;">
-            🔔 ทดสอบส่งการแจ้งเตือนตอนนี้
-          </button>
-        </section>
-
-        <!-- Stations & Search -->
-        <section class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">สถานีตรวจวัดและค้นหาพื้นที่</div>
-              <div class="card-sub">ข้อมูลคุณภาพอากาศสดจาก Open-Meteo</div>
-            </div>
-            <button id="btnRefreshStations" type="button" style="padding: 6px 10px; font-size: 0.8rem;">↻ อัปเดตทุกสถานี</button>
+            <button id="btnGps" class="action-btn primary" type="button">📍 ใช้ GPS</button>
           </div>
 
           <form id="searchForm" class="search-box">
-            <input id="searchInput" type="text" placeholder="พิมพ์ชื่อจังหวัดหรือเมือง เช่น เชียงใหม่, Bangkok..." />
-            <button type="submit">ค้นหา</button>
+            <input id="searchInput" type="text" placeholder="ค้นหาจังหวัด อำเภอ หรือชื่อเมือง เช่น เชียงใหม่..." />
+            <button class="action-btn" type="submit">ค้นหา</button>
           </form>
+
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span id="stationsListTitle" class="card-title">สถานีหลักในประเทศไทย (เรียลไทม์)</span>
+            <button id="btnRefreshStations" class="action-btn" type="button" style="padding: 6px 12px; font-size: 0.8rem;">↻ อัปเดตทุกสถานี</button>
+          </div>
 
           <div id="stationList" class="station-list"></div>
         </section>
 
-        <!-- Alert History Log -->
-        <section class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">ประวัติการตรวจวัดและแจ้งเตือน</div>
-              <div class="card-sub">บันทึกในเบราว์เซอร์อัตโนมัติ</div>
-            </div>
-            <div style="display: flex; gap: 6px;">
-              <button id="btnFilterBreach" type="button" class="chip">เฉพาะเกินกำหนด</button>
-              <button id="btnClearLogs" type="button" style="padding: 5px 10px; font-size: 0.78rem;">ล้าง</button>
-            </div>
+        <!-- VIEW 3: แจ้งเตือน (ALERTS) -->
+        <section id="view-alerts" class="tab-view">
+          <div>
+            <h2 style="font-size: 1.35rem; font-weight: 700;">ตั้งค่าการแจ้งเตือนและประวัติ</h2>
+            <p class="card-sub">กำหนดระดับฝุ่น PM2.5 สูงสุดที่ยอมรับได้เพื่อรับแจ้งเตือนทันที</p>
           </div>
-          <div id="logList" class="log-list"></div>
+
+          <!-- Permission Card -->
+          <div class="card" style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+            <div>
+              <div id="notifyPermTitle" style="font-weight: 600; font-size: 0.95rem;">สิทธิ์การแจ้งเตือนเบราว์เซอร์</div>
+              <div id="notifyPermDesc" class="card-sub">อนุญาตเพื่อให้ระบบแจ้งเตือนเมื่อค่าฝุ่นเกินกำหนด</div>
+            </div>
+            <button id="btnNotifyPerm" class="action-btn primary" type="button">อนุญาต</button>
+          </div>
+
+          <!-- Alert Config Card -->
+          <div class="card">
+            <div class="toggle-row" style="border-top: none; padding-top: 2px;">
+              <div>
+                <div style="font-weight: 600; font-size: 0.93rem;">เปิดการแจ้งเตือนอัตโนมัติ</div>
+                <div class="card-sub">แจ้งเตือนเมื่อค่าฝุ่น &gt;= เกณฑ์ที่ตั้งไว้</div>
+              </div>
+              <label class="switch">
+                <input id="toggleAlerts" type="checkbox" checked />
+                <span class="slider-toggle"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <div style="font-weight: 600; font-size: 0.93rem;">เปิดเสียงสัญญาณเตือน</div>
+                <div class="card-sub">ส่งเสียงเตือนทันทีเมื่อตรวจพบค่าฝุ่นสูง</div>
+              </div>
+              <label class="switch">
+                <input id="toggleSound" type="checkbox" checked />
+                <span class="slider-toggle"></span>
+              </label>
+            </div>
+
+            <div style="border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-weight: 600; font-size: 0.93rem;">ระดับ PM2.5 ที่แจ้งเตือน</span>
+                <span id="sliderBadgeAlerts" class="mono" style="color: var(--danger); font-weight: 700;">37.5 µg/m³</span>
+              </div>
+              <input id="thresholdSliderAlerts" type="range" min="10" max="150" step="0.5" value="37.5" />
+              <div class="chip-row js-preset-row">
+                <button type="button" class="chip" data-val="15">WHO (15)</button>
+                <button type="button" class="chip" data-val="25">ไทยดี (25)</button>
+                <button type="button" class="chip active" data-val="37.5">เริ่มเตือน (37.5)</button>
+                <button type="button" class="chip" data-val="75">อันตราย (75)</button>
+              </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px;">
+              <div style="font-weight: 600; font-size: 0.93rem; margin-bottom: 8px;">ความถี่ในการตรวจวัดเรียลไทม์</div>
+              <div class="chip-row" id="intervalChips">
+                <button type="button" class="chip" data-sec="15">15 วินาที</button>
+                <button type="button" class="chip active" data-sec="30">30 วินาที</button>
+                <button type="button" class="chip" data-sec="60">1 นาที</button>
+                <button type="button" class="chip" data-sec="300">5 นาที</button>
+              </div>
+            </div>
+
+            <button id="btnTestNotify" class="action-btn" type="button" style="width: 100%; margin-top: 16px;">
+              🔔 ทดสอบส่งการแจ้งเตือนตอนนี้
+            </button>
+          </div>
+
+          <!-- Logs -->
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+              <span class="card-title">ประวัติการตรวจวัดและแจ้งเตือน</span>
+              <button id="btnClearLogs" class="chip" type="button">ล้างประวัติ</button>
+            </div>
+            <div class="chip-row" style="margin-bottom: 10px;">
+              <button id="btnFilterAll" class="chip active" type="button">ทั้งหมด</button>
+              <button id="btnFilterBreach" class="chip" type="button">เฉพาะเกินกำหนด</button>
+            </div>
+            <div id="logList" class="log-list"></div>
+          </div>
         </section>
+
       </div>
     </main>
+
+    <!-- Mobile Bottom Navigation Bar (< 768px) -->
+    <nav class="bottom-nav" aria-label="แถบนำทางด้านล่าง">
+      <button class="nav-btn active" data-tab="dashboard" type="button">
+        <span class="nav-icon-pill">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+        </span>
+        <span>ตรวจวัด</span>
+      </button>
+      <button class="nav-btn" data-tab="stations" type="button">
+        <span class="nav-icon-pill">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </span>
+        <span>สถานี</span>
+      </button>
+      <button class="nav-btn" data-tab="alerts" type="button">
+        <span class="nav-icon-pill">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="nav-badge-dot js-alert-badge"></span>
+        </span>
+        <span>แจ้งเตือน</span>
+      </button>
+    </nav>
   </div>
 
   <div id="toast" class="toast"></div>
 
   <script>
     const PRESET_STATIONS = [
-      { id: 'bkk_pathumwan', name: 'กรุงเทพมหานคร (ปทุมวัน)', lat: 13.7460, lon: 100.5347 },
-      { id: 'bkk_chatuchak', name: 'กรุงเทพมหานคร (จตุจักร)', lat: 13.8282, lon: 100.5597 },
-      { id: 'cnx_mueang', name: 'เชียงใหม่ (เมือง)', lat: 18.7883, lon: 98.9853 },
-      { id: 'cei_maesai', name: 'เชียงราย (แม่สาย)', lat: 20.4335, lon: 99.8835 },
-      { id: 'kkc_mueang', name: 'ขอนแก่น (เมือง)', lat: 16.4322, lon: 102.8236 },
-      { id: 'korat_mueang', name: 'นครราชสีมา (เมือง)', lat: 14.9799, lon: 102.0978 },
-      { id: 'chonburi_sriracha', name: 'ชลบุรี (ศรีราชา)', lat: 13.1733, lon: 100.9310 },
-      { id: 'phuket_mueang', name: 'ภูเก็ต (เมือง)', lat: 7.8804, lon: 98.3923 },
-      { id: 'songkhla_hatyai', name: 'สงขลา (หาดใหญ่)', lat: 7.0086, lon: 100.4747 }
+      { id: 'bkk_pathumwan', name: 'กรุงเทพมหานคร (ปทุมวัน)', province: 'กรุงเทพมหานคร', lat: 13.7460, lon: 100.5347 },
+      { id: 'bkk_chatuchak', name: 'กรุงเทพมหานคร (จตุจักร)', province: 'กรุงเทพมหานคร', lat: 13.8282, lon: 100.5597 },
+      { id: 'cnx_mueang', name: 'เชียงใหม่ (เมือง)', province: 'เชียงใหม่', lat: 18.7883, lon: 98.9853 },
+      { id: 'cei_maesai', name: 'เชียงราย (แม่สาย)', province: 'เชียงราย', lat: 20.4335, lon: 99.8835 },
+      { id: 'kkc_mueang', name: 'ขอนแก่น (เมือง)', province: 'ขอนแก่น', lat: 16.4322, lon: 102.8236 },
+      { id: 'korat_mueang', name: 'นครราชสีมา (เมือง)', province: 'นครราชสีมา', lat: 14.9799, lon: 102.0978 },
+      { id: 'chonburi_sriracha', name: 'ชลบุรี (ศรีราชา)', province: 'ชลบุรี', lat: 13.1733, lon: 100.9310 },
+      { id: 'phuket_mueang', name: 'ภูเก็ต (เมือง)', province: 'ภูเก็ต', lat: 7.8804, lon: 98.3923 },
+      { id: 'songkhla_hatyai', name: 'สงขลา (หาดใหญ่)', province: 'สงขลา', lat: 7.0086, lon: 100.4747 },
+      { id: 'lampang_mueang', name: 'ลำปาง (แม่เมาะ)', province: 'ลำปาง', lat: 18.2932, lon: 99.6502 }
     ];
 
-    const STORAGE_KEY = 'airsense_pm25_state_v1';
+    const STORAGE_KEY = 'airsense_pm25_web_v2';
     const saved = (() => {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
       catch { return {}; }
     })();
 
     const state = {
+      activeTab: 'dashboard',
       station: saved.station || PRESET_STATIONS[0],
       threshold: typeof saved.threshold === 'number' ? saved.threshold : 37.5,
       alertsEnabled: saved.alertsEnabled !== false,
@@ -821,30 +1126,58 @@
       }));
     }
 
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-view').forEach(el => {
+        el.classList.toggle('active', el.id === `view-${tabName}`);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      if (tabName === 'dashboard' && state.currentReading) {
+        requestAnimationFrame(() => renderChart(state.currentReading.hourlyPoints));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
     function getLevel(pm25) {
       if (pm25 <= 15) return {
         title: 'คุณภาพอากาศดีมาก',
         color: '#00a8e8',
+        mask: 'ไม่จำเป็นต้องสวมหน้ากาก',
+        outdoor: 'ทำกิจกรรมกลางแจ้งได้ตามปกติ',
         advice: 'อากาศบริสุทธิ์ เหมาะสำหรับทำกิจกรรมกลางแจ้งและการออกกำลังกายทุกประเภท'
       };
       if (pm25 <= 25) return {
         title: 'คุณภาพอากาศดี',
         color: '#10b981',
+        mask: 'ไม่จำเป็นต้องสวมหน้ากาก',
+        outdoor: 'ออกกำลังกายกลางแจ้งได้ตามปกติ',
         advice: 'คุณภาพอากาศอยู่ในเกณฑ์ดี สามารถทำกิจกรรมกลางแจ้งได้ตามปกติ'
       };
       if (pm25 <= 37.5) return {
         title: 'คุณภาพอากาศปานกลาง',
         color: '#f59e0b',
+        mask: 'พกหน้ากากอนามัยติดตัวสำหรับกลุ่มเสี่ยง',
+        outdoor: 'กลุ่มเสี่ยงควรลดระยะเวลากิจกรรมที่ใช้แรงมาก',
         advice: 'ประชาชนทั่วไปทำกิจกรรมกลางแจ้งได้ กลุ่มเสี่ยงควรสังเกตอาการผิดปกติ'
       };
       if (pm25 <= 75) return {
         title: 'เริ่มมีผลกระทบต่อสุขภาพ',
         color: '#f97316',
-        advice: 'ควรลดระยะเวลากิจกรรมกลางแจ้ง และสวมหน้ากากป้องกันฝุ่น N95 / KF94 เมื่อออกนอกอาคาร'
+        mask: 'แนะนำสวมหน้ากาก N95 / KF94',
+        outdoor: 'หลีกเลี่ยงการออกกำลังกายหนักกลางแจ้ง',
+        advice: 'ควรลดระยะเวลาการทำกิจกรรมกลางแจ้ง และสวมหน้ากากป้องกันฝุ่น PM2.5 เมื่อออกนอกอาคาร'
       };
       return {
         title: 'มีผลกระทบต่อสุขภาพ',
         color: '#ef4444',
+        mask: 'จำเป็นต้องสวมหน้ากาก N95',
+        outdoor: 'งดกิจกรรมกลางแจ้งทุกชนิด',
         advice: 'งดกิจกรรมกลางแจ้ง ปิดประตูหน้าต่างให้มิดชิด และสวมหน้ากาก N95 ตลอดเวลาเมื่ออยู่นอกอาคาร'
       };
     }
@@ -887,7 +1220,7 @@
         const title = isTest
           ? `ทดสอบแจ้งเตือน PM2.5 • ${state.station.name}`
           : `แจ้งเตือน PM2.5 เกินกำหนด! (${pm25.toFixed(1)} µg/m³)`;
-        const body = `สถานี ${state.station.name} ค่าปัจจุบัน ${pm25.toFixed(1)} µg/m³ (เกณฑ์ ${state.threshold.toFixed(1)} µg/m³) • ${level.title}`;
+        const body = `สถานี ${state.station.name} ค่าปัจจุบัน ${pm25.toFixed(1)} µg/m³ (เกณฑ์ ${state.threshold.toFixed(1)} µg/m³) • ${level.mask}`;
         new Notification(title, { body });
       }
     }
@@ -914,8 +1247,10 @@
           pm25: Number(cur.pm2_5 ?? hourlyPoints[0]?.pm25 ?? 0),
           pm10: Number(cur.pm10 ?? 0),
           usAqi: Number(cur.us_aqi ?? 0),
+          euAqi: Number(cur.european_aqi ?? 0),
           ozone: Number(cur.ozone ?? 0),
           no2: Number(cur.nitrogen_dioxide ?? 0),
+          co: Number(cur.carbon_monoxide ?? 0),
           hourlyPoints,
           timestamp: Date.now()
         };
@@ -923,7 +1258,7 @@
         state.currentReading = reading;
         evaluateThreshold(reading, recordLog);
         renderDashboard();
-      } catch (err) {
+      } catch {
         showToast('ไม่สามารถดึงข้อมูลอากาศล่าสุดได้ กรุณาลองใหม่');
       }
     }
@@ -959,7 +1294,6 @@
       renderLogs();
     }
 
-    // SVG Arc Math
     function polarToCartesian(cx, cy, r, deg) {
       const rad = (deg * Math.PI) / 180;
       return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
@@ -992,15 +1326,17 @@
 
     function renderChart(points) {
       const canvas = document.getElementById('trendChart');
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
+
       const ctx = canvas.getContext('2d');
       const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
       canvas.width = rect.width * dpr;
-      canvas.height = 185 * dpr;
+      canvas.height = 175 * dpr;
       ctx.scale(dpr, dpr);
 
       const w = rect.width;
-      const h = 185;
+      const h = 175;
       ctx.clearRect(0, 0, w, h);
 
       if (!points || points.length < 2) return;
@@ -1013,7 +1349,6 @@
 
       const levelColor = state.currentReading ? getLevel(state.currentReading.pm25).color : '#006a71';
 
-      // Grid lines
       ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--border').trim();
       ctx.lineWidth = 1;
       for (let i = 0; i <= 3; i++) {
@@ -1030,7 +1365,6 @@
         point: p
       }));
 
-      // Gradient fill
       const grad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
       grad.addColorStop(0, levelColor + '55');
       grad.addColorStop(1, levelColor + '05');
@@ -1049,7 +1383,6 @@
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Curve line
       ctx.beginPath();
       ctx.moveTo(coords[0].x, coords[0].y);
       for (let i = 1; i < coords.length; i++) {
@@ -1062,7 +1395,6 @@
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Dashed threshold line
       const thrY = padTop + chartH * (1 - Math.min(1, state.threshold / maxPm));
       ctx.save();
       ctx.setLineDash([6, 5]);
@@ -1074,24 +1406,34 @@
       ctx.stroke();
       ctx.restore();
 
-      // X-axis timestamps
       ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--text-muted').trim();
       ctx.font = '11px "JetBrains Mono", monospace';
       [0, 6, 12, 18, points.length - 1].forEach(idx => {
         if (!coords[idx]) return;
-        const align = idx === 0 ? 'left' : idx === points.length - 1 ? 'right' : 'center';
-        ctx.textAlign = align;
+        ctx.textAlign = idx === 0 ? 'left' : idx === points.length - 1 ? 'right' : 'center';
         ctx.fillText(points[idx].time, coords[idx].x, h - 6);
       });
 
       canvas._coords = coords;
     }
 
+    function syncThresholdUI() {
+      const txt = state.threshold.toFixed(1);
+      document.getElementById('thresholdReadout').textContent = txt;
+      document.getElementById('sliderBadgeDash').textContent = `${txt} µg/m³`;
+      document.getElementById('sliderBadgeAlerts').textContent = `${txt} µg/m³`;
+      document.getElementById('thresholdSliderDash').value = state.threshold;
+      document.getElementById('thresholdSliderAlerts').value = state.threshold;
+      document.getElementById('quickAlertStatus').textContent =
+        state.alertsEnabled ? 'แจ้งเตือนอัตโนมัติเปิดอยู่' : 'ปิดการแจ้งเตือนชั่วคราว';
+      document.querySelectorAll('.js-preset-row .chip').forEach(ch => {
+        ch.classList.toggle('active', Math.abs(parseFloat(ch.dataset.val) - state.threshold) < 0.6);
+      });
+    }
+
     function renderDashboard() {
       document.getElementById('stationHeaderLabel').textContent = state.station.name;
-      document.getElementById('thresholdReadout').textContent = state.threshold.toFixed(1);
-      document.getElementById('sliderBadge').textContent = `${state.threshold.toFixed(1)} µg/m³`;
-      document.getElementById('thresholdSlider').value = state.threshold;
+      syncThresholdUI();
 
       const r = state.currentReading;
       if (!r) return;
@@ -1102,9 +1444,14 @@
       document.getElementById('pm25Value').textContent = r.pm25.toFixed(1);
       document.getElementById('pm25Unit').style.color = level.color;
       document.getElementById('usAqiReadout').textContent = r.usAqi;
-      document.getElementById('metricPm10').textContent = `${r.pm10.toFixed(1)} µg/m³`;
-      document.getElementById('metricOzone').textContent = `${r.ozone.toFixed(1)} µg/m³`;
-      document.getElementById('metricNo2').textContent = `${r.no2.toFixed(1)} µg/m³`;
+      document.getElementById('metricPm10').textContent = r.pm10.toFixed(1);
+      document.getElementById('metricUsAqi').textContent = r.usAqi;
+      document.getElementById('metricEuAqi').textContent = r.euAqi;
+      document.getElementById('metricOzone').textContent = r.ozone.toFixed(1);
+      document.getElementById('metricNo2').textContent = r.no2.toFixed(1);
+      document.getElementById('metricCo').textContent = r.co.toFixed(0);
+      document.getElementById('maskAdviceText').textContent = level.mask;
+      document.getElementById('outdoorAdviceText').textContent = level.outdoor;
       document.getElementById('healthAdviceText').textContent = level.advice;
       document.getElementById('lastUpdatedLabel').textContent =
         'อัปเดต ' + new Date(r.timestamp).toLocaleTimeString('th-TH');
@@ -1124,11 +1471,15 @@
         diffEl.style.color = '#10b981';
       }
 
+      document.querySelectorAll('.js-alert-badge').forEach(dot => {
+        dot.classList.toggle('visible', exceeded);
+      });
+
       const banner = document.getElementById('alertBanner');
       if (exceeded) {
         banner.classList.add('visible');
         document.getElementById('alertBannerText').textContent =
-          `สถานี ${state.station.name} วัดได้ ${r.pm25.toFixed(1)} µg/m³ สูงกว่าเกณฑ์ ${state.threshold.toFixed(1)} µg/m³ (${level.title})`;
+          `สูงกว่าเกณฑ์ที่ตั้งไว้ +${(r.pm25 - state.threshold).toFixed(1)} µg/m³ • ${level.mask}`;
       } else {
         banner.classList.remove('visible');
       }
@@ -1141,6 +1492,8 @@
     function renderStations() {
       const list = document.getElementById('stationList');
       const items = state.searchResults || PRESET_STATIONS;
+      document.getElementById('stationsListTitle').textContent =
+        state.searchResults ? 'ผลการค้นหาพื้นที่' : 'สถานีหลักในประเทศไทย (เรียลไทม์)';
       list.innerHTML = '';
 
       if (state.searchResults && items.length === 0) {
@@ -1153,13 +1506,16 @@
         const pm = snap?.pm25;
         const level = typeof pm === 'number' ? getLevel(pm) : null;
         const isSel = st.id === state.station.id;
+        const isExceeded = typeof pm === 'number' && pm >= state.threshold;
 
         const row = document.createElement('div');
         row.className = 'station-item' + (isSel ? ' selected' : '');
         row.innerHTML = `
           <div>
-            <div style="font-weight: 600; font-size: 0.9rem;">${st.name}</div>
-            <div class="card-sub">${level ? level.title : (st.province || 'สถานีตรวจวัด')}</div>
+            <div style="font-weight: 600; font-size: 0.94rem;">${st.name} ${isSel ? '✓' : ''}</div>
+            <div class="card-sub" style="color: ${isExceeded ? '#ef4444' : 'var(--text-muted)'};">
+              ${level ? level.title : (st.province || 'สถานีตรวจวัด')}${isExceeded ? ' • ⚠ เกินเกณฑ์' : ''}
+            </div>
           </div>
           <div class="pm-badge mono" style="background: ${level ? level.color + '22' : 'var(--surface-2)'}; color: ${level ? level.color : 'var(--text-muted)'};">
             ${typeof pm === 'number' ? pm.toFixed(1) : '--'}
@@ -1172,7 +1528,8 @@
           state.wasBreached = false;
           saveState();
           refreshPrimary(true);
-          showToast(`เปลี่ยนสถานีเป็น ${st.name}`);
+          switchTab('dashboard');
+          showToast(`กำลังตรวจวัด: ${st.name}`);
         };
         list.appendChild(row);
       });
@@ -1192,11 +1549,13 @@
       const container = document.getElementById('logList');
       const items = state.filterBreachOnly ? state.logs.filter(l => l.exceeded) : state.logs;
       if (items.length === 0) {
-        container.innerHTML = '<div class="card-sub" style="padding: 16px 0; text-align: center;">ยังไม่มีประวัติการตรวจวัด</div>';
+        container.innerHTML = '<div class="card" style="text-align: center; color: var(--text-muted);">ยังไม่มีประวัติการตรวจวัด</div>';
         return;
       }
       container.innerHTML = items.map(log => {
-        const time = new Date(log.timestamp).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit', day: '2-digit', month: 'short' });
+        const time = new Date(log.timestamp).toLocaleString('th-TH', {
+          hour: '2-digit', minute: '2-digit', second: '2-digit', day: '2-digit', month: 'short'
+        });
         const level = getLevel(log.pm25);
         return `
           <div class="log-item ${log.exceeded ? 'log-exceeded' : ''}">
@@ -1204,7 +1563,7 @@
               <div style="font-weight: 600;">${log.stationName}</div>
               <div class="card-sub">${time} • เกณฑ์ ${log.threshold.toFixed(1)} µg/m³ ${log.exceeded ? '• ⚠ เกินกำหนด' : ''}</div>
             </div>
-            <div class="mono" style="font-weight: 700; color: ${log.exceeded ? '#ef4444' : level.color};">
+            <div class="mono" style="font-weight: 700; font-size: 1rem; color: ${log.exceeded ? '#ef4444' : level.color};">
               ${log.pm25.toFixed(1)}
             </div>
           </div>
@@ -1212,47 +1571,41 @@
       }).join('');
     }
 
-    function updateNotificationButton() {
+    function updateNotificationUI() {
       const btn = document.getElementById('btnNotifyPerm');
+      const title = document.getElementById('notifyPermTitle');
+      const desc = document.getElementById('notifyPermDesc');
       if (!('Notification' in window)) {
+        title.textContent = 'เบราว์เซอร์นี้ไม่รองรับ Push Notification';
+        desc.textContent = 'ยังสามารถดูแถบแจ้งเตือนและเสียงเตือนบนหน้าเว็บได้ตามปกติ';
         btn.style.display = 'none';
         return;
       }
       if (Notification.permission === 'granted') {
-        btn.textContent = '🔔 แจ้งเตือนเบราว์เซอร์เปิดอยู่';
+        title.textContent = 'สิทธิ์การแจ้งเตือนพร้อมใช้งาน';
+        desc.textContent = 'ระบบจะส่งการแจ้งเตือนทันทีเมื่อ PM2.5 เกินเกณฑ์ที่กำหนด';
+        btn.textContent = 'เปิดอยู่ ✓';
       } else {
-        btn.textContent = '🔔 เปิดแจ้งเตือนเบราว์เซอร์';
+        title.textContent = 'ยังไม่ได้อนุญาตการแจ้งเตือน';
+        desc.textContent = 'กดอนุญาตเพื่อให้ระบบแจ้งเตือนภัยฝุ่น PM2.5 บนอุปกรณ์ได้';
+        btn.textContent = 'อนุญาต';
       }
     }
 
-    // Event Bindings
-    document.getElementById('thresholdSlider').addEventListener('input', e => {
-      state.threshold = parseFloat(e.target.value);
-      syncPresetChips();
+    function updateThresholdValue(newVal) {
+      state.threshold = parseFloat(newVal);
       saveState();
+      syncThresholdUI();
       if (state.currentReading) {
         evaluateThreshold(state.currentReading, false);
         renderDashboard();
       }
-    });
-
-    function syncPresetChips() {
-      document.querySelectorAll('#presetChips .chip').forEach(ch => {
-        const v = parseFloat(ch.dataset.val);
-        ch.classList.toggle('active', Math.abs(v - state.threshold) < 0.6);
-      });
     }
 
-    document.querySelectorAll('#presetChips .chip').forEach(ch => {
-      ch.addEventListener('click', () => {
-        state.threshold = parseFloat(ch.dataset.val);
-        syncPresetChips();
-        saveState();
-        if (state.currentReading) {
-          evaluateThreshold(state.currentReading, false);
-          renderDashboard();
-        }
-      });
+    document.getElementById('thresholdSliderDash').addEventListener('input', e => updateThresholdValue(e.target.value));
+    document.getElementById('thresholdSliderAlerts').addEventListener('input', e => updateThresholdValue(e.target.value));
+    document.querySelectorAll('.js-preset-row .chip').forEach(ch => {
+      ch.addEventListener('click', () => updateThresholdValue(ch.dataset.val));
     });
 
     document.querySelectorAll('#intervalChips .chip').forEach(ch => {
@@ -1269,6 +1622,7 @@
     document.getElementById('toggleAlerts').addEventListener('change', e => {
       state.alertsEnabled = e.target.checked;
       saveState();
+      syncThresholdUI();
     });
 
     document.getElementById('toggleSound').checked = state.soundEnabled;
@@ -1277,9 +1631,13 @@
       saveState();
     });
 
+    document.getElementById('btnOpenStations').addEventListener('click', () => switchTab('stations'));
+    document.getElementById('btnGoAlerts').addEventListener('click', () => switchTab('alerts'));
+
     document.getElementById('btnRefresh').addEventListener('click', () => {
       state.countdown = state.intervalSec;
       refreshPrimary(true);
+      showToast('กำลังอัปเดตข้อมูลล่าสุด...');
     });
 
     document.getElementById('btnRefreshStations').addEventListener('click', () => {
@@ -1290,20 +1648,18 @@
     document.getElementById('btnTestNotify').addEventListener('click', async () => {
       if ('Notification' in window && Notification.permission === 'default') {
         await Notification.requestPermission();
-        updateNotificationButton();
+        updateNotificationUI();
       }
       const pm = state.currentReading?.pm25 ?? 42.5;
       sendBrowserNotification(pm, true);
       showToast('ส่งการแจ้งเตือนทดสอบแล้ว');
     });
 
-    document.getElementById('btnTestSound').addEventListener('click', playAlertChime);
-
     document.getElementById('btnNotifyPerm').addEventListener('click', async () => {
       if (!('Notification' in window)) return;
       const res = await Notification.requestPermission();
-      updateNotificationButton();
-      showToast(res === 'granted' ? 'เปิดการแจ้งเตือนเบราว์เซอร์แล้ว' : 'ไม่ได้รับอนุญาตการแจ้งเตือน');
+      updateNotificationUI();
+      showToast(res === 'granted' ? 'เปิดการแจ้งเตือนเรียบร้อยแล้ว' : 'ไม่ได้รับอนุญาตการแจ้งเตือน');
     });
 
     document.getElementById('btnGps').addEventListener('click', () => {
@@ -1316,12 +1672,14 @@
         state.station = {
           id: 'gps_current',
           name: `ตำแหน่งปัจจุบัน (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`,
+          province: 'GPS',
           lat: pos.coords.latitude,
           lon: pos.coords.longitude
         };
         state.wasBreached = false;
         saveState();
         refreshPrimary(true);
+        switchTab('dashboard');
         showToast('อัปเดตตำแหน่ง GPS เรียบร้อยแล้ว');
       }, () => {
         showToast('ไม่สามารถเข้าถึงตำแหน่ง GPS ได้');
@@ -1352,9 +1710,17 @@
       }
     });
 
-    document.getElementById('btnFilterBreach').addEventListener('click', e => {
-      state.filterBreachOnly = !state.filterBreachOnly;
-      e.target.classList.toggle('active', state.filterBreachOnly);
+    document.getElementById('btnFilterAll').addEventListener('click', () => {
+      state.filterBreachOnly = false;
+      document.getElementById('btnFilterAll').classList.add('active');
+      document.getElementById('btnFilterBreach').classList.remove('active');
+      renderLogs();
+    });
+
+    document.getElementById('btnFilterBreach').addEventListener('click', () => {
+      state.filterBreachOnly = true;
+      document.getElementById('btnFilterBreach').classList.add('active');
+      document.getElementById('btnFilterAll').classList.remove('active');
       renderLogs();
     });
 
@@ -1365,14 +1731,16 @@
       showToast('ล้างประวัติเรียบร้อย');
     });
 
-    document.getElementById('btnTheme').addEventListener('click', () => {
+    function toggleTheme() {
       state.darkMode = !state.darkMode;
       document.body.classList.toggle('dark', state.darkMode);
       saveState();
       if (state.currentReading) renderChart(state.currentReading.hourlyPoints);
-    });
+    }
 
-    // Interactive Chart Hover/Tap
+    document.getElementById('btnThemeMobile').addEventListener('click', toggleTheme);
+    document.getElementById('btnThemeRail').addEventListener('click', toggleTheme);
+
     const chartCanvas = document.getElementById('trendChart');
     function inspectChart(clientX) {
       const coords = chartCanvas._coords;
@@ -1393,13 +1761,18 @@
       if (e.touches[0]) inspectChart(e.touches[0].clientX);
     }, { passive: true });
 
-    // Init
+    window.addEventListener('resize', () => {
+      if (state.currentReading && state.activeTab === 'dashboard') {
+        renderChart(state.currentReading.hourlyPoints);
+      }
+    });
+
     if (state.darkMode) document.body.classList.add('dark');
-    syncPresetChips();
+    syncThresholdUI();
     document.querySelectorAll('#intervalChips .chip').forEach(ch => {
       ch.classList.toggle('active', parseInt(ch.dataset.sec, 10) === state.intervalSec);
     });
-    updateNotificationButton();
+    updateNotificationUI();
     renderStations();
     renderLogs();
     refreshPrimary(true);
@@ -1411,7 +1784,7 @@
         state.countdown = state.intervalSec;
         refreshPrimary(false);
       }
-      document.getElementById('countdownLabel').textContent = `อัปเดตใน ${state.countdown} วิ`;
+      document.getElementById('countdownLabel').textContent = `เรียลไทม์ • อัปเดตใน ${state.countdown} วิ`;
     }, 1000);
   </script>
 </body>
