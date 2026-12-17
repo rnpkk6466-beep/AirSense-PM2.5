@@ -75,6 +75,8 @@
     /* App Shell Layout: Side Rail on Tablet/Desktop (>= 768px), Bottom Nav on Mobile (< 768px) */
     .app-shell {
       display: flex;
+      width: 100%;
+      max-width: 100%;
       min-height: 100vh;
     }
 
@@ -187,6 +189,8 @@
 
     .main-area {
       flex: 1;
+      min-width: 0;
+      width: 100%;
       margin-left: var(--rail-w);
       padding: 18px 20px 44px;
       display: flex;
@@ -195,6 +199,7 @@
 
     .content-col {
       width: 100%;
+      min-width: 0;
       max-width: 760px;
       display: flex;
       flex-direction: column;
@@ -210,13 +215,15 @@
       }
       .main-area {
         margin-left: 0;
-        padding: 14px 14px calc(var(--bottom-nav-h) + 26px + env(safe-area-inset-bottom));
+        padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(var(--bottom-nav-h) + 24px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
       }
     }
 
     /* Views */
     .tab-view {
       display: none;
+      width: 100%;
+      min-width: 0;
       flex-direction: column;
       gap: 16px;
       animation: fadeUp 0.2s ease;
@@ -233,6 +240,8 @@
 
     /* Header Bar */
     .topbar {
+      width: 100%;
+      min-width: 0;
       display: flex;
       gap: 10px;
       align-items: center;
@@ -280,12 +289,17 @@
       gap: 6px;
       font-size: 0.75rem;
       color: var(--text-muted);
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .live-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
+      flex-shrink: 0;
       background: #10b981;
       box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
       animation: pulse 1.8s infinite;
@@ -354,19 +368,23 @@
 
     /* Cards */
     .card {
+      width: 100%;
+      min-width: 0;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px;
+      padding: 16px;
       box-shadow: var(--shadow);
     }
 
     .card-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px 10px;
       margin-bottom: 12px;
+      min-width: 0;
     }
 
     .card-title {
@@ -473,6 +491,7 @@
       border-radius: 16px;
       padding: 12px 14px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
@@ -481,15 +500,23 @@
     /* Metrics Grid */
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
+      width: 100%;
+    }
+
+    @media (max-width: 360px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
     .metric-tile {
+      min-width: 0;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 12px 14px;
+      padding: 12px;
     }
 
     .metric-label {
@@ -523,8 +550,10 @@
       background: var(--surface-2);
       font-size: 0.83rem;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
     }
 
     /* Sliders & Chips */
@@ -612,23 +641,29 @@
 
     /* Search & Stations */
     .gps-card {
+      width: 100%;
       background: var(--primary-soft);
       border: 1px solid var(--primary);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 14px 16px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
 
     .search-box {
+      width: 100%;
       display: flex;
       gap: 8px;
+      min-width: 0;
     }
 
     .search-box input {
       flex: 1;
+      min-width: 0;
+      width: 100%;
       font-family: inherit;
       font-size: 16px;
       padding: 11px 14px;
@@ -644,21 +679,30 @@
     }
 
     .station-list {
+      width: 100%;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
     .station-item {
+      width: 100%;
+      min-width: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 16px;
+      gap: 10px;
+      padding: 14px;
       border-radius: 18px;
       border: 1.5px solid var(--border);
       background: var(--surface);
       cursor: pointer;
       transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .station-item > div:first-child {
+      min-width: 0;
+      flex: 1;
     }
 
     .station-item:hover { border-color: var(--primary); }
@@ -684,14 +728,22 @@
     }
 
     .log-item {
+      width: 100%;
+      min-width: 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       padding: 13px 14px;
       border-radius: 16px;
       background: var(--surface);
       border: 1px solid var(--border);
       font-size: 0.85rem;
+    }
+
+    .log-item > div:first-child {
+      min-width: 0;
+      flex: 1;
     }
 
     .log-item.log-exceeded {
@@ -729,7 +781,9 @@
       transition: transform 0.25s ease, opacity 0.25s ease;
       z-index: 60;
       pointer-events: none;
-      white-space: nowrap;
+      max-width: calc(100vw - 28px);
+      white-space: normal;
+      text-align: center;
     }
 
     @media (min-width: 768px) {
