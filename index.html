@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AirSense PM2.5 — ระบบตรวจวัดฝุ่นละอองเรียลไทม์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f7f9;
+      --surface: #ffffff;
+      --surface-2: #e8f0f3;
+      --text: #0e1d26;
+      --text-muted: #526773;
+      --border: #d5e2e8;
+      --primary: #006a71;
+      --primary-soft: rgba(0, 106, 113, 0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --shadow: 0 8px 28px rgba(14, 29, 38, 0.06);
+      --radius: 22px;
+    }
+
+    body.dark {
+      --bg: #09131b;
+      --surface: #101e29;
+      --surface-2: #192c3a;
+      --text: #e6f0f5;
+      --text-muted: #9eb4c2;
+      --border: #273e4d;
+      --primary: #5ee2ec;
+      --primary-soft: rgba(94, 226, 236, 0.14);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Prompt', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: #0b2538;
+      display: grid;
+      place-items: center;
+      color: #5ee2ec;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(11, 37, 56, 0.25);
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, .btn {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    button:hover {
+      border-color: var(--primary);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    body.dark .btn-primary {
+      color: #00373b;
+      font-weight: 600;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    /* Urgent Breach Banner */
+    .alert-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: var(--danger-soft);
+      border: 1.5px solid var(--danger);
+      margin-bottom: 18px;
+    }
+
+    .alert-banner.visible {
+      display: flex;
+    }
+
+    .alert-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .alert-badge-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--danger);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 1.15rem;
+    }
+
+    /* Main Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 880px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 600;
+    }
+
+    .card-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* Gauge */
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 0 6px;
+    }
+
+    .gauge-box {
+      position: relative;
+      width: 240px;
+      height: 205px;
+      display: grid;
+      place-items: center;
+    }
+
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-top: 14px;
+    }
+
+    .gauge-value {
+      font-size: 3rem;
+      font-weight: 700;
+      line-height: 1.05;
+    }
+
+    .gauge-unit {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .comparison-bar {
+      width: 100%;
+      margin-top: 12px;
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Metrics Strip */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .metric-tile {
+      background: var(--surface-2);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .metric-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Chart */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    canvas#trendChart {
+      width: 100%;
+      height: 185px;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .chart-tooltip {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Controls */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--danger);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+    }
+
+    .chip.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      display: inline-block;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-toggle {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--border);
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .slider-toggle::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider-toggle {
+      background: var(--primary);
+    }
+
+    .switch input:checked + .slider-toggle::before {
+      transform: translateX(20px);
+    }
+
+    /* Search & Stations */
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-box input {
+      flex: 1;
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary);
+    }
+
+    .station-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 330px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .station-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .station-item:hover {
+      border-color: var(--primary);
+    }
+
+    .station-item.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .pm-badge {
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      min-width: 68px;
+      text-align: center;
+    }
+
+    /* Logs */
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      font-size: 0.84rem;
+    }
+
+    .log-exceeded {
+      border-left: 4px solid var(--danger);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0e1d26;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">PM</div>
+        <div>
+          <h1>AirSense PM2.5</h1>
+          <div class="live-pill">
+            <span class="live-dot"></span>
+            <span id="stationHeaderLabel">กรุงเทพมหานคร (ปทุมวัน)</span>
+            <span>•</span>
+            <span id="countdownLabel">อัปเดตใน 30 วิ</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnGps" type="button">📍 ตำแหน่งฉัน</button>
+        <button id="btnNotifyPerm" type="button">🔔 เปิดแจ้งเตือนเบราว์เซอร์</button>
+        <button id="btnRefresh" type="button" class="btn-primary">↻ รีเฟรชทันที</button>
+        <button id="btnTheme" type="button" title="สลับโหมดสว่าง/มืด">🌓</button>
+      </div>
+    </header>
+
+    <!-- Threshold Breach Banner -->
+    <div id="alertBanner" class="alert-banner" role="alert">
+      <div class="alert-banner-left">
+        <div class="alert-badge-icon">⚠</div>
+        <div>
+          <strong style="color: var(--danger); font-size: 1rem;">แจ้งเตือน: ค่าฝุ่น PM2.5 เกินกำหนด!</strong>
+          <div id="alertBannerText" class="card-sub" style="color: var(--text);"></div>
+        </div>
+      </div>
+      <button id="btnTestSound" type="button" class="btn-danger">ทดสอบเสียงเตือน</button>
+    </div>
+
+    <main class="grid">
+      <!-- Left Column: Live Gauge, Trend Chart, Health Advice -->
+      <div class="stack">
+        <!-- Hero Gauge Card -->
+        <section class="card">
+          <div class="card-header">
+            <span id="levelBadge" class="status-chip">
+              <span id="levelDot" class="status-dot"></span>
+              <span id="levelTitle">กำลังโหลดข้อมูล...</span>
+            </span>
+            <span id="lastUpdatedLabel" class="card-sub">--:--:--</span>
+          </div>
+
+          <div class="gauge-wrap">
+            <div class="gauge-box">
+              <svg viewBox="0 0 240 205" width="240" height="205">
+                <path id="gaugeTrack" fill="none" stroke="var(--surface-2)" stroke-width="18" stroke-linecap="round" />
+                <path id="gaugeValueArc" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round" />
+                <circle id="gaugeThresholdPin" r="6" fill="#ef4444" stroke="var(--surface)" stroke-width="2.5" />
+              </svg>
+              <div class="gauge-center">
+                <span class="card-sub" style="letter-spacing: 1px;">PM 2.5</span>
+                <span id="pm25Value" class="gauge-value mono">--</span>
+                <span id="pm25Unit" class="gauge-unit">µg/m³</span>
+              </div>
+            </div>
+
+            <div class="comparison-bar">
+              <div>
+                <div style="font-weight: 600; font-size: 0.88rem;">
+                  เกณฑ์แจ้งเตือน: <span id="thresholdReadout" class="mono">37.5</span> µg/m³
+                </div>
+                <div id="thresholdDiffText" class="card-sub">กำลังคำนวณ...</div>
+              </div>
+              <div style="text-align: right;">
+                <div class="card-sub">US AQI</div>
+                <div id="usAqiReadout" class="mono" style="font-size: 1.25rem; font-weight: 700;">--</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 24-Hour Trend Chart -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">แนวโน้ม PM2.5 ตลอด 24 ชั่วโมง</div>
+              <div class="card-sub">เลื่อนเมาส์หรือแตะบนกราฟเพื่อดูค่ารายชั่วโมง (เส้นประแดง = เกณฑ์แจ้งเตือน)</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="trendChart" width="600" height="185"></canvas>
+            <div id="chartTooltip" class="chart-tooltip">
+              <span id="chartInspectTime">ภาพรวมรายชั่วโมง</span>
+              <span id="chartInspectValue" class="mono">แตะกราฟเพื่อดูค่า</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pollutants & Health Advice -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">ค่ามลพิษอื่น ๆ และคำแนะนำด้านสุขภาพ</div>
+          </div>
+          <div class="metrics-grid" style="margin-bottom: 14px;">
+            <div class="metric-tile">
+              <div class="metric-label">PM 10</div>
+              <div id="metricPm10" class="metric-val mono">--</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-label">O₃ (โอโซน)</div>
+              <div id="metricOzone" class="metric-val mono">--</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-label">NO₂</div>
+              <div id="metricNo2" class="metric-val mono">--</div>
+            </div>
+          </div>
+          <div style="background: var(--surface-2); border-radius: 14px; padding: 13px 15px;">
+            <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 4px;">คำแนะนำการป้องกัน</div>
+            <p id="healthAdviceText" class="card-sub" style="color: var(--text);">กำลังโหลดคำแนะนำ...</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Threshold Settings, Stations, Logs -->
+      <div class="stack">
+        <!-- Threshold Settings Card -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">ตั้งค่าเกณฑ์แจ้งเตือน PM2.5</div>
+              <div class="card-sub">แจ้งเตือนทันทีเมื่อค่าฝุ่นสูงกว่าหรือเท่ากับเกณฑ์</div>
+            </div>
+            <span id="sliderBadge" class="mono" style="color: var(--danger); font-weight: 700; font-size: 1.05rem;">37.5 µg/m³</span>
+          </div>
+
+          <input id="thresholdSlider" type="range" min="10" max="150" step="0.5" value="37.5" />
+
+          <div class="chip-row" id="presetChips">
+            <button type="button" class="chip" data-val="15">WHO 15</button>
+            <button type="button" class="chip" data-val="25">ไทยดี 25</button>
+            <button type="button" class="chip active" data-val="37.5">เริ่มเตือน 37.5</button>
+            <button type="button" class="chip" data-val="75">อันตราย 75</button>
+          </div>
+
+          <div class="toggle-row" style="margin-top: 14px;">
+            <div>
+              <div style="font-weight: 500; font-size: 0.92rem;">เปิดแจ้งเตือนอัตโนมัติ</div>
+              <div class="card-sub">แจ้งเตือนบนเบราว์เซอร์เมื่อค่าฝุ่นเกินกำหนด</div>
+            </div>
+            <label class="switch">
+              <input id="toggleAlerts" type="checkbox" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight: 500; font-size: 0.92rem;">เปิดเสียงสัญญาณเตือน</div>
+              <div class="card-sub">ส่งเสียงเตือนเมื่อค่าฝุ่นเกินเกณฑ์</div>
+            </div>
+            <label class="switch">
+              <input id="toggleSound" type="checkbox" checked />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight: 500; font-size: 0.92rem;">ความถี่อัปเดตเรียลไทม์</div>
+            </div>
+            <div class="chip-row" id="intervalChips" style="margin-top: 0;">
+              <button type="button" class="chip" data-sec="15">15วิ</button>
+              <button type="button" class="chip active" data-sec="30">30วิ</button>
+              <button type="button" class="chip" data-sec="60">1น.</button>
+            </div>
+          </div>
+
+          <button id="btnTestNotify" type="button" style="width: 100%; justify-content: center; margin-top: 10px;">
+            🔔 ทดสอบส่งการแจ้งเตือนตอนนี้
+          </button>
+        </section>
+
+        <!-- Stations & Search -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">สถานีตรวจวัดและค้นหาพื้นที่</div>
+              <div class="card-sub">ข้อมูลคุณภาพอากาศสดจาก Open-Meteo</div>
+            </div>
+            <button id="btnRefreshStations" type="button" style="padding: 6px 10px; font-size: 0.8rem;">↻ อัปเดตทุกสถานี</button>
+          </div>
+
+          <form id="searchForm" class="search-box">
+            <input id="searchInput" type="text" placeholder="พิมพ์ชื่อจังหวัดหรือเมือง เช่น เชียงใหม่, Bangkok..." />
+            <button type="submit">ค้นหา</button>
+          </form>
+
+          <div id="stationList" class="station-list"></div>
+        </section>
+
+        <!-- Alert History Log -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">ประวัติการตรวจวัดและแจ้งเตือน</div>
+              <div class="card-sub">บันทึกในเบราว์เซอร์อัตโนมัติ</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button id="btnFilterBreach" type="button" class="chip">เฉพาะเกินกำหนด</button>
+              <button id="btnClearLogs" type="button" style="padding: 5px 10px; font-size: 0.78rem;">ล้าง</button>
+            </div>
+          </div>
+          <div id="logList" class="log-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const PRESET_STATIONS = [
+      { id: 'bkk_pathumwan', name: 'กรุงเทพมหานคร (ปทุมวัน)', lat: 13.7460, lon: 100.5347 },
+      { id: 'bkk_chatuchak', name: 'กรุงเทพมหานคร (จตุจักร)', lat: 13.8282, lon: 100.5597 },
+      { id: 'cnx_mueang', name: 'เชียงใหม่ (เมือง)', lat: 18.7883, lon: 98.9853 },
+      { id: 'cei_maesai', name: 'เชียงราย (แม่สาย)', lat: 20.4335, lon: 99.8835 },
+      { id: 'kkc_mueang', name: 'ขอนแก่น (เมือง)', lat: 16.4322, lon: 102.8236 },
+      { id: 'korat_mueang', name: 'นครราชสีมา (เมือง)', lat: 14.9799, lon: 102.0978 },
+      { id: 'chonburi_sriracha', name: 'ชลบุรี (ศรีราชา)', lat: 13.1733, lon: 100.9310 },
+      { id: 'phuket_mueang', name: 'ภูเก็ต (เมือง)', lat: 7.8804, lon: 98.3923 },
+      { id: 'songkhla_hatyai', name: 'สงขลา (หาดใหญ่)', lat: 7.0086, lon: 100.4747 }
+    ];
+
+    const STORAGE_KEY = 'airsense_pm25_state_v1';
+    const saved = (() => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+      catch { return {}; }
+    })();
+
+    const state = {
+      station: saved.station || PRESET_STATIONS[0],
+      threshold: typeof saved.threshold === 'number' ? saved.threshold : 37.5,
+      alertsEnabled: saved.alertsEnabled !== false,
+      soundEnabled: saved.soundEnabled !== false,
+      intervalSec: saved.intervalSec || 30,
+      darkMode: Boolean(saved.darkMode),
+      logs: Array.isArray(saved.logs) ? saved.logs : [],
+      filterBreachOnly: false,
+      currentReading: null,
+      stationSnapshots: {},
+      searchResults: null,
+      countdown: saved.intervalSec || 30,
+      lastAlertTime: 0,
+      wasBreached: false
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        station: state.station,
+        threshold: state.threshold,
+        alertsEnabled: state.alertsEnabled,
+        soundEnabled: state.soundEnabled,
+        intervalSec: state.intervalSec,
+        darkMode: state.darkMode,
+        logs: state.logs.slice(0, 80)
+      }));
+    }
+
+    function getLevel(pm25) {
+      if (pm25 <= 15) return {
+        title: 'คุณภาพอากาศดีมาก',
+        color: '#00a8e8',
+        advice: 'อากาศบริสุทธิ์ เหมาะสำหรับทำกิจกรรมกลางแจ้งและการออกกำลังกายทุกประเภท'
+      };
+      if (pm25 <= 25) return {
+        title: 'คุณภาพอากาศดี',
+        color: '#10b981',
+        advice: 'คุณภาพอากาศอยู่ในเกณฑ์ดี สามารถทำกิจกรรมกลางแจ้งได้ตามปกติ'
+      };
+      if (pm25 <= 37.5) return {
+        title: 'คุณภาพอากาศปานกลาง',
+        color: '#f59e0b',
+        advice: 'ประชาชนทั่วไปทำกิจกรรมกลางแจ้งได้ กลุ่มเสี่ยงควรสังเกตอาการผิดปกติ'
+      };
+      if (pm25 <= 75) return {
+        title: 'เริ่มมีผลกระทบต่อสุขภาพ',
+        color: '#f97316',
+        advice: 'ควรลดระยะเวลากิจกรรมกลางแจ้ง และสวมหน้ากากป้องกันฝุ่น N95 / KF94 เมื่อออกนอกอาคาร'
+      };
+      return {
+        title: 'มีผลกระทบต่อสุขภาพ',
+        color: '#ef4444',
+        advice: 'งดกิจกรรมกลางแจ้ง ปิดประตูหน้าต่างให้มิดชิด และสวมหน้ากาก N95 ตลอดเวลาเมื่ออยู่นอกอาคาร'
+      };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function playAlertChime() {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [880, 1174.66].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.16 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.16);
+          osc.stop(ctx.currentTime + idx * 0.16 + 0.26);
+        });
+      } catch {}
+    }
+
+    function sendBrowserNotification(pm25, isTest = false) {
+      if (isTest || state.soundEnabled) playAlertChime();
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        const level = getLevel(pm25);
+        const title = isTest
+          ? `ทดสอบแจ้งเตือน PM2.5 • ${state.station.name}`
+          : `แจ้งเตือน PM2.5 เกินกำหนด! (${pm25.toFixed(1)} µg/m³)`;
+        const body = `สถานี ${state.station.name} ค่าปัจจุบัน ${pm25.toFixed(1)} µg/m³ (เกณฑ์ ${state.threshold.toFixed(1)} µg/m³) • ${level.title}`;
+        new Notification(title, { body });
+      }
+    }
+
+    async function fetchAirQuality(lat, lon) {
+      const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5,pm10,us_aqi,european_aqi,carbon_monoxide,nitrogen_dioxide,ozone&hourly=pm2_5,pm10,us_aqi&timezone=auto&forecast_days=1`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('API Error');
+      return res.json();
+    }
+
+    async function refreshPrimary(recordLog = false) {
+      try {
+        const data = await fetchAirQuality(state.station.lat, state.station.lon);
+        const cur = data.current || {};
+        const hourly = data.hourly || {};
+        const hourlyPoints = (hourly.time || []).map((t, i) => ({
+          time: t.includes('T') ? t.split('T')[1].slice(0, 5) : t,
+          pm25: hourly.pm2_5?.[i] ?? null,
+          aqi: hourly.us_aqi?.[i] ?? 0
+        })).filter(p => p.pm25 !== null).slice(0, 24);
+
+        const reading = {
+          pm25: Number(cur.pm2_5 ?? hourlyPoints[0]?.pm25 ?? 0),
+          pm10: Number(cur.pm10 ?? 0),
+          usAqi: Number(cur.us_aqi ?? 0),
+          ozone: Number(cur.ozone ?? 0),
+          no2: Number(cur.nitrogen_dioxide ?? 0),
+          hourlyPoints,
+          timestamp: Date.now()
+        };
+
+        state.currentReading = reading;
+        evaluateThreshold(reading, recordLog);
+        renderDashboard();
+      } catch (err) {
+        showToast('ไม่สามารถดึงข้อมูลอากาศล่าสุดได้ กรุณาลองใหม่');
+      }
+    }
+
+    function evaluateThreshold(reading, forceLog = false) {
+      const exceeded = reading.pm25 >= state.threshold;
+      const now = Date.now();
+
+      if (exceeded && state.alertsEnabled) {
+        if (!state.wasBreached || (now - state.lastAlertTime) > 5 * 60 * 1000) {
+          state.lastAlertTime = now;
+          sendBrowserNotification(reading.pm25, false);
+          addLog(reading, true);
+        }
+        state.wasBreached = true;
+      } else {
+        state.wasBreached = exceeded;
+        if (forceLog) addLog(reading, exceeded);
+      }
+    }
+
+    function addLog(reading, exceeded) {
+      state.logs.unshift({
+        id: `${Date.now()}_${Math.random()}`,
+        stationName: state.station.name,
+        pm25: reading.pm25,
+        threshold: state.threshold,
+        exceeded,
+        timestamp: reading.timestamp
+      });
+      if (state.logs.length > 80) state.logs.length = 80;
+      saveState();
+      renderLogs();
+    }
+
+    // SVG Arc Math
+    function polarToCartesian(cx, cy, r, deg) {
+      const rad = (deg * Math.PI) / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function describeArc(cx, cy, r, startDeg, endDeg) {
+      const start = polarToCartesian(cx, cy, r, startDeg);
+      const end = polarToCartesian(cx, cy, r, endDeg);
+      const largeArc = endDeg - startDeg <= 180 ? '0' : '1';
+      return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArc} 1 ${end.x} ${end.y}`;
+    }
+
+    function renderGauge(pm25, color) {
+      const maxScale = Math.max(150, state.threshold + 30, pm25 * 1.2);
+      const startAngle = 145;
+      const sweep = 250;
+      const valAngle = startAngle + sweep * Math.min(1, Math.max(0.02, pm25 / maxScale));
+      const thrAngle = startAngle + sweep * Math.min(1, Math.max(0, state.threshold / maxScale));
+
+      document.getElementById('gaugeTrack').setAttribute('d', describeArc(120, 112, 86, startAngle, startAngle + sweep));
+      const arc = document.getElementById('gaugeValueArc');
+      arc.setAttribute('d', describeArc(120, 112, 86, startAngle, valAngle));
+      arc.setAttribute('stroke', color);
+
+      const pinPos = polarToCartesian(120, 112, 86, thrAngle);
+      const pin = document.getElementById('gaugeThresholdPin');
+      pin.setAttribute('cx', pinPos.x);
+      pin.setAttribute('cy', pinPos.y);
+    }
+
+    function renderChart(points) {
+      const canvas = document.getElementById('trendChart');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = 185 * dpr;
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = 185;
+      ctx.clearRect(0, 0, w, h);
+
+      if (!points || points.length < 2) return;
+
+      const maxPm = Math.max(...points.map(p => p.pm25), state.threshold, 45) * 1.15;
+      const padTop = 14;
+      const padBot = 24;
+      const chartH = h - padTop - padBot;
+      const stepX = w / (points.length - 1);
+
+      const levelColor = state.currentReading ? getLevel(state.currentReading.pm25).color : '#006a71';
+
+      // Grid lines
+      ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--border').trim();
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) {
+        const y = padTop + (chartH * i) / 3;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      const coords = points.map((p, i) => ({
+        x: i * stepX,
+        y: padTop + chartH * (1 - Math.min(1, p.pm25 / maxPm)),
+        point: p
+      }));
+
+      // Gradient fill
+      const grad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
+      grad.addColorStop(0, levelColor + '55');
+      grad.addColorStop(1, levelColor + '05');
+
+      ctx.beginPath();
+      ctx.moveTo(coords[0].x, padTop + chartH);
+      ctx.lineTo(coords[0].x, coords[0].y);
+      for (let i = 1; i < coords.length; i++) {
+        const prev = coords[i - 1];
+        const curr = coords[i];
+        const midX = (prev.x + curr.x) / 2;
+        ctx.bezierCurveTo(midX, prev.y, midX, curr.y, curr.x, curr.y);
+      }
+      ctx.lineTo(coords[coords.length - 1].x, padTop + chartH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Curve line
+      ctx.beginPath();
+      ctx.moveTo(coords[0].x, coords[0].y);
+      for (let i = 1; i < coords.length; i++) {
+        const prev = coords[i - 1];
+        const curr = coords[i];
+        const midX = (prev.x + curr.x) / 2;
+        ctx.bezierCurveTo(midX, prev.y, midX, curr.y, curr.x, curr.y);
+      }
+      ctx.strokeStyle = levelColor;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Dashed threshold line
+      const thrY = padTop + chartH * (1 - Math.min(1, state.threshold / maxPm));
+      ctx.save();
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, thrY);
+      ctx.lineTo(w, thrY);
+      ctx.stroke();
+      ctx.restore();
+
+      // X-axis timestamps
+      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--text-muted').trim();
+      ctx.font = '11px "JetBrains Mono", monospace';
+      [0, 6, 12, 18, points.length - 1].forEach(idx => {
+        if (!coords[idx]) return;
+        const align = idx === 0 ? 'left' : idx === points.length - 1 ? 'right' : 'center';
+        ctx.textAlign = align;
+        ctx.fillText(points[idx].time, coords[idx].x, h - 6);
+      });
+
+      canvas._coords = coords;
+    }
+
+    function renderDashboard() {
+      document.getElementById('stationHeaderLabel').textContent = state.station.name;
+      document.getElementById('thresholdReadout').textContent = state.threshold.toFixed(1);
+      document.getElementById('sliderBadge').textContent = `${state.threshold.toFixed(1)} µg/m³`;
+      document.getElementById('thresholdSlider').value = state.threshold;
+
+      const r = state.currentReading;
+      if (!r) return;
+
+      const level = getLevel(r.pm25);
+      const exceeded = r.pm25 >= state.threshold;
+
+      document.getElementById('pm25Value').textContent = r.pm25.toFixed(1);
+      document.getElementById('pm25Unit').style.color = level.color;
+      document.getElementById('usAqiReadout').textContent = r.usAqi;
+      document.getElementById('metricPm10').textContent = `${r.pm10.toFixed(1)} µg/m³`;
+      document.getElementById('metricOzone').textContent = `${r.ozone.toFixed(1)} µg/m³`;
+      document.getElementById('metricNo2').textContent = `${r.no2.toFixed(1)} µg/m³`;
+      document.getElementById('healthAdviceText').textContent = level.advice;
+      document.getElementById('lastUpdatedLabel').textContent =
+        'อัปเดต ' + new Date(r.timestamp).toLocaleTimeString('th-TH');
+
+      const badge = document.getElementById('levelBadge');
+      badge.style.background = level.color + '22';
+      badge.style.color = level.color;
+      document.getElementById('levelDot').style.background = level.color;
+      document.getElementById('levelTitle').textContent = level.title;
+
+      const diffEl = document.getElementById('thresholdDiffText');
+      if (exceeded) {
+        diffEl.textContent = `เกินเกณฑ์อยู่ +${(r.pm25 - state.threshold).toFixed(1)} µg/m³`;
+        diffEl.style.color = '#ef4444';
+      } else {
+        diffEl.textContent = `ต่ำกว่าเกณฑ์ปลอดภัย ${(state.threshold - r.pm25).toFixed(1)} µg/m³`;
+        diffEl.style.color = '#10b981';
+      }
+
+      const banner = document.getElementById('alertBanner');
+      if (exceeded) {
+        banner.classList.add('visible');
+        document.getElementById('alertBannerText').textContent =
+          `สถานี ${state.station.name} วัดได้ ${r.pm25.toFixed(1)} µg/m³ สูงกว่าเกณฑ์ ${state.threshold.toFixed(1)} µg/m³ (${level.title})`;
+      } else {
+        banner.classList.remove('visible');
+      }
+
+      renderGauge(r.pm25, level.color);
+      renderChart(r.hourlyPoints);
+      renderStations();
+    }
+
+    function renderStations() {
+      const list = document.getElementById('stationList');
+      const items = state.searchResults || PRESET_STATIONS;
+      list.innerHTML = '';
+
+      if (state.searchResults && items.length === 0) {
+        list.innerHTML = '<div class="card-sub" style="padding: 12px 0;">ไม่พบพื้นที่ที่ค้นหา</div>';
+        return;
+      }
+
+      items.forEach(st => {
+        const snap = state.stationSnapshots[st.id];
+        const pm = snap?.pm25;
+        const level = typeof pm === 'number' ? getLevel(pm) : null;
+        const isSel = st.id === state.station.id;
+
+        const row = document.createElement('div');
+        row.className = 'station-item' + (isSel ? ' selected' : '');
+        row.innerHTML = `
+          <div>
+            <div style="font-weight: 600; font-size: 0.9rem;">${st.name}</div>
+            <div class="card-sub">${level ? level.title : (st.province || 'สถานีตรวจวัด')}</div>
+          </div>
+          <div class="pm-badge mono" style="background: ${level ? level.color + '22' : 'var(--surface-2)'}; color: ${level ? level.color : 'var(--text-muted)'};">
+            ${typeof pm === 'number' ? pm.toFixed(1) : '--'}
+          </div>
+        `;
+        row.onclick = () => {
+          state.station = st;
+          state.searchResults = null;
+          document.getElementById('searchInput').value = '';
+          state.wasBreached = false;
+          saveState();
+          refreshPrimary(true);
+          showToast(`เปลี่ยนสถานีเป็น ${st.name}`);
+        };
+        list.appendChild(row);
+      });
+    }
+
+    async function refreshAllPresets() {
+      await Promise.all(PRESET_STATIONS.map(async st => {
+        try {
+          const data = await fetchAirQuality(st.lat, st.lon);
+          state.stationSnapshots[st.id] = { pm25: Number(data.current?.pm2_5 ?? 0) };
+        } catch {}
+      }));
+      renderStations();
+    }
+
+    function renderLogs() {
+      const container = document.getElementById('logList');
+      const items = state.filterBreachOnly ? state.logs.filter(l => l.exceeded) : state.logs;
+      if (items.length === 0) {
+        container.innerHTML = '<div class="card-sub" style="padding: 16px 0; text-align: center;">ยังไม่มีประวัติการตรวจวัด</div>';
+        return;
+      }
+      container.innerHTML = items.map(log => {
+        const time = new Date(log.timestamp).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit', day: '2-digit', month: 'short' });
+        const level = getLevel(log.pm25);
+        return `
+          <div class="log-item ${log.exceeded ? 'log-exceeded' : ''}">
+            <div>
+              <div style="font-weight: 600;">${log.stationName}</div>
+              <div class="card-sub">${time} • เกณฑ์ ${log.threshold.toFixed(1)} µg/m³ ${log.exceeded ? '• ⚠ เกินกำหนด' : ''}</div>
+            </div>
+            <div class="mono" style="font-weight: 700; color: ${log.exceeded ? '#ef4444' : level.color};">
+              ${log.pm25.toFixed(1)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateNotificationButton() {
+      const btn = document.getElementById('btnNotifyPerm');
+      if (!('Notification' in window)) {
+        btn.style.display = 'none';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        btn.textContent = '🔔 แจ้งเตือนเบราว์เซอร์เปิดอยู่';
+      } else {
+        btn.textContent = '🔔 เปิดแจ้งเตือนเบราว์เซอร์';
+      }
+    }
+
+    // Event Bindings
+    document.getElementById('thresholdSlider').addEventListener('input', e => {
+      state.threshold = parseFloat(e.target.value);
+      syncPresetChips();
+      saveState();
+      if (state.currentReading) {
+        evaluateThreshold(state.currentReading, false);
+        renderDashboard();
+      }
+    });
+
+    function syncPresetChips() {
+      document.querySelectorAll('#presetChips .chip').forEach(ch => {
+        const v = parseFloat(ch.dataset.val);
+        ch.classList.toggle('active', Math.abs(v - state.threshold) < 0.6);
+      });
+    }
+
+    document.querySelectorAll('#presetChips .chip').forEach(ch => {
+      ch.addEventListener('click', () => {
+        state.threshold = parseFloat(ch.dataset.val);
+        syncPresetChips();
+        saveState();
+        if (state.currentReading) {
+          evaluateThreshold(state.currentReading, false);
+          renderDashboard();
+        }
+      });
+    });
+
+    document.querySelectorAll('#intervalChips .chip').forEach(ch => {
+      ch.addEventListener('click', () => {
+        state.intervalSec = parseInt(ch.dataset.sec, 10);
+        state.countdown = state.intervalSec;
+        document.querySelectorAll('#intervalChips .chip').forEach(c => c.classList.remove('active'));
+        ch.classList.add('active');
+        saveState();
+      });
+    });
+
+    document.getElementById('toggleAlerts').checked = state.alertsEnabled;
+    document.getElementById('toggleAlerts').addEventListener('change', e => {
+      state.alertsEnabled = e.target.checked;
+      saveState();
+    });
+
+    document.getElementById('toggleSound').checked = state.soundEnabled;
+    document.getElementById('toggleSound').addEventListener('change', e => {
+      state.soundEnabled = e.target.checked;
+      saveState();
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', () => {
+      state.countdown = state.intervalSec;
+      refreshPrimary(true);
+    });
+
+    document.getElementById('btnRefreshStations').addEventListener('click', () => {
+      refreshAllPresets();
+      showToast('กำลังอัปเดตค่าฝุ่นทุกสถานี...');
+    });
+
+    document.getElementById('btnTestNotify').addEventListener('click', async () => {
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission();
+        updateNotificationButton();
+      }
+      const pm = state.currentReading?.pm25 ?? 42.5;
+      sendBrowserNotification(pm, true);
+      showToast('ส่งการแจ้งเตือนทดสอบแล้ว');
+    });
+
+    document.getElementById('btnTestSound').addEventListener('click', playAlertChime);
+
+    document.getElementById('btnNotifyPerm').addEventListener('click', async () => {
+      if (!('Notification' in window)) return;
+      const res = await Notification.requestPermission();
+      updateNotificationButton();
+      showToast(res === 'granted' ? 'เปิดการแจ้งเตือนเบราว์เซอร์แล้ว' : 'ไม่ได้รับอนุญาตการแจ้งเตือน');
+    });
+
+    document.getElementById('btnGps').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        showToast('เบราว์เซอร์ไม่รองรับ GPS');
+        return;
+      }
+      showToast('กำลังค้นหาตำแหน่งของคุณ...');
+      navigator.geolocation.getCurrentPosition(pos => {
+        state.station = {
+          id: 'gps_current',
+          name: `ตำแหน่งปัจจุบัน (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`,
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude
+        };
+        state.wasBreached = false;
+        saveState();
+        refreshPrimary(true);
+        showToast('อัปเดตตำแหน่ง GPS เรียบร้อยแล้ว');
+      }, () => {
+        showToast('ไม่สามารถเข้าถึงตำแหน่ง GPS ได้');
+      });
+    });
+
+    document.getElementById('searchForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const q = document.getElementById('searchInput').value.trim();
+      if (q.length < 2) {
+        state.searchResults = null;
+        renderStations();
+        return;
+      }
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=th&format=json`);
+        const json = await res.json();
+        state.searchResults = (json.results || []).map(item => ({
+          id: `geo_${item.id}`,
+          name: item.name,
+          province: [item.admin1, item.country].filter(Boolean).join(', '),
+          lat: item.latitude,
+          lon: item.longitude
+        }));
+        renderStations();
+      } catch {
+        showToast('ค้นหาไม่สำเร็จ กรุณาลองใหม่');
+      }
+    });
+
+    document.getElementById('btnFilterBreach').addEventListener('click', e => {
+      state.filterBreachOnly = !state.filterBreachOnly;
+      e.target.classList.toggle('active', state.filterBreachOnly);
+      renderLogs();
+    });
+
+    document.getElementById('btnClearLogs').addEventListener('click', () => {
+      state.logs = [];
+      saveState();
+      renderLogs();
+      showToast('ล้างประวัติเรียบร้อย');
+    });
+
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      state.darkMode = !state.darkMode;
+      document.body.classList.toggle('dark', state.darkMode);
+      saveState();
+      if (state.currentReading) renderChart(state.currentReading.hourlyPoints);
+    });
+
+    // Interactive Chart Hover/Tap
+    const chartCanvas = document.getElementById('trendChart');
+    function inspectChart(clientX) {
+      const coords = chartCanvas._coords;
+      if (!coords || !coords.length) return;
+      const rect = chartCanvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      let nearest = coords[0];
+      let minDist = Infinity;
+      coords.forEach(c => {
+        const d = Math.abs(c.x - x);
+        if (d < minDist) { minDist = d; nearest = c; }
+      });
+      document.getElementById('chartInspectTime').textContent = `เวลา ${nearest.point.time} น.`;
+      document.getElementById('chartInspectValue').textContent = `PM2.5: ${nearest.point.pm25.toFixed(1)} µg/m³ • AQI ${nearest.point.aqi}`;
+    }
+    chartCanvas.addEventListener('mousemove', e => inspectChart(e.clientX));
+    chartCanvas.addEventListener('touchstart', e => {
+      if (e.touches[0]) inspectChart(e.touches[0].clientX);
+    }, { passive: true });
+
+    // Init
+    if (state.darkMode) document.body.classList.add('dark');
+    syncPresetChips();
+    document.querySelectorAll('#intervalChips .chip').forEach(ch => {
+      ch.classList.toggle('active', parseInt(ch.dataset.sec, 10) === state.intervalSec);
+    });
+    updateNotificationButton();
+    renderStations();
+    renderLogs();
+    refreshPrimary(true);
+    refreshAllPresets();
+
+    setInterval(() => {
+      state.countdown--;
+      if (state.countdown <= 0) {
+        state.countdown = state.intervalSec;
+        refreshPrimary(false);
+      }
+      document.getElementById('countdownLabel').textContent = `อัปเดตใน ${state.countdown} วิ`;
+    }, 1000);
+  </script>
+</body>
+</html>
